@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JDC-FSU Hesed Network Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --nv: #1e3a6e;
+  --nv-light: #dce6f4;
+  --nnv: #8B2500;
+  --nnv-light: #f5e6df;
+  --bg: #f7f6f3;
+  --white: #ffffff;
+  --border: #e2dfd8;
+  --text: #1a1814;
+  --muted: #6b6560;
+  --light: #9b958e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+.header {
+  background: var(--nv);
+  color: white;
+  padding: 14px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-title { font-size: 16px; font-weight: 600; }
+.header-sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+.header-right { display: flex; gap: 8px; }
+.pill { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; }
+.pill-nv { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.25); }
+.pill-nnv { background: rgba(139,37,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.2); }
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: white;
+  border-bottom: 2px solid var(--border);
+}
+.kpi { padding: 12px 18px; border-right: 1px solid var(--border); }
+.kpi:last-child { border-right: none; }
+.kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+.kpi-val { font-size: 20px; font-weight: 700; line-height: 1; }
+.kpi-val.nv { color: var(--nv); }
+.kpi-val.nnv { color: var(--nnv); }
+.kpi-meta { font-size: 10px; color: var(--light); margin-top: 2px; }
+
+.body { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 108px); }
+
+.sidebar { background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.sidebar-top { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.search { width: 100%; border: 1px solid var(--border); border-radius: 4px; padding: 6px 9px; font-size: 12px; font-family: inherit; color: var(--text); background: var(--bg); outline: none; }
+.search:focus { border-color: var(--nv); }
+
+.cf { padding: 6px 12px; display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.cf-btn { font-size: 10px; font-weight: 500; padding: 2px 7px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: none; color: var(--muted); font-family: inherit; transition: all 0.1s; }
+.cf-btn:hover { border-color: var(--nv); color: var(--nv); }
+.cf-btn.active { background: var(--nv); border-color: var(--nv); color: white; }
+
+.hesed-list { overflow-y: auto; flex: 1; }
+.cgl { padding: 6px 12px 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; }
+.hr { padding: 7px 12px; border-bottom: 1px solid #f0ede8; cursor: pointer; transition: background 0.1s; }
+.hr:hover { background: var(--bg); }
+.hr.active { background: var(--nv); }
+.hr.active .hr-name { color: white; }
+.hr.active .hr-city { color: rgba(255,255,255,0.55); }
+.hr-name { font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-city { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.hr-bar { display: flex; height: 3px; margin-top: 4px; border-radius: 2px; overflow: hidden; gap: 1px; }
+.hr-bar-nv { background: var(--nv-light); height: 3px; }
+.hr-bar-nnv { background: var(--nnv-light); flex: 1; height: 3px; }
+.hr.active .hr-bar-nv { background: rgba(255,255,255,0.4); }
+.hr.active .hr-bar-nnv { background: rgba(139,37,0,0.6); }
+
+.main { display: flex; flex-direction: column; }
+.tabs { background: white; border-bottom: 1px solid var(--border); display: flex; padding: 0 20px; }
+.tab { padding: 10px 14px; font-size: 12px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; transition: all 0.1s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--nv); border-bottom-color: var(--nv); font-weight: 600; }
+
+.panel { display: none; flex: 1; overflow-y: auto; padding: 18px 22px; }
+.panel.active { display: block; }
+
+.sec { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+
+.insights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.ins { background: white; border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; }
+.ins-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+.ins-val { font-size: 18px; font-weight: 700; color: var(--text); }
+.ins-sub { font-size: 10px; color: var(--light); margin-top: 1px; }
+
+.sort-row { display: flex; gap: 5px; align-items: center; margin-bottom: 10px; }
+.sort-lbl { font-size: 10px; color: var(--muted); }
+.s-btn { font-size: 10px; font-weight: 500; padding: 2px 8px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: none; color: var(--muted); font-family: inherit; transition: all 0.1s; }
+.s-btn.active { background: var(--nv); color: white; border-color: var(--nv); }
+
+.cbar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.cbar-lbl { font-size: 11px; color: var(--muted); width: 85px; text-align: right; flex-shrink: 0; }
+.cbar-track { flex: 1; background: #eee; border-radius: 3px; height: 18px; overflow: hidden; }
+.cbar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 7px; min-width: 4px; transition: width 0.4s ease; }
+.cbar-fill.nv { background: var(--nv); }
+.cbar-fill.nnv { background: var(--nnv); }
+.cbar-text { font-size: 10px; color: white; font-weight: 600; white-space: nowrap; }
+
+.ctable { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 14px; }
+.ctable th { text-align: right; font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 600; padding: 5px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ctable th:first-child { text-align: left; }
+.ctable td { padding: 7px 8px; border-bottom: 1px solid #f0ede8; text-align: right; }
+.ctable td:first-child { text-align: left; font-weight: 500; }
+.ctable tr:hover td { background: var(--bg); }
+.nv-n { color: var(--nv); font-weight: 600; }
+.nnv-n { color: var(--nnv); font-weight: 600; }
+.tot-row td { font-weight: 700; background: var(--bg) !important; border-top: 2px solid var(--border); }
+
+.d-head { margin-bottom: 16px; }
+.d-title { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; }
+.d-meta { display: flex; gap: 12px; margin-top: 5px; flex-wrap: wrap; }
+.d-mi { font-size: 11px; color: var(--muted); }
+.d-mi strong { color: var(--text); }
+.d-fc { font-size: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 2px 7px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.card { background: white; border: 1px solid var(--border); border-radius: 5px; padding: 12px 14px; }
+.card.nv-card { border-top: 3px solid var(--nv); }
+.card.nnv-card { border-top: 3px solid var(--nnv); }
+.card-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.card-lbl.nv { color: var(--nv); }
+.card-lbl.nnv { color: var(--nnv); }
+.card-big { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+.card-big.nv { color: var(--nv); }
+.card-big.nnv { color: var(--nnv); }
+.card-sub { font-size: 10px; color: var(--light); margin-top: 1px; margin-bottom: 6px; }
+.card-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+.card-row-lbl { font-size: 11px; color: var(--muted); }
+.card-mid { font-size: 14px; font-weight: 600; }
+.card-mid.nv { color: var(--nv); }
+.card-mid.nnv { color: var(--nnv); }
+.prog { width: 100%; height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 2px; }
+.prog-fill.nv { background: var(--nv); }
+.prog-fill.nnv { background: var(--nnv); }
+.no-sel { display: flex; align-items: center; justify-content: center; height: 300px; color: var(--light); font-size: 12px; flex-direction: column; gap: 8px; }
+.note { font-size: 10px; color: var(--light); font-style: italic; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">JDC-FSU Hesed Network — Budget & Client Overview</div>
+    <div class="header-sub">2026 · Q1 · Active clients 55+ · 11 Countries · 68 Heseds · Source: JOINTECH / Budget System</div>
+  </div>
+  <div class="header-right">
+    <span class="pill pill-nv">NV = Nazi Victims (Holocaust Survivors)</span>
+    <span class="pill pill-nnv">NNV = Non-Nazi Victims (TBR-funded)</span>
+  </div>
+</div>
+
+<div class="kpi-strip">
+  <div class="kpi">
+    <div class="kpi-label">Total Clients</div>
+    <div class="kpi-val" style="color:var(--text)">48,671</div>
+    <div class="kpi-meta">across all programs</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">NV Clients</div>
+    <div class="kpi-val nv">17,205</div>
+    <div class="kpi-meta">35% of total</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">NNV Clients</div>
+    <div class="kpi-val nnv">31,466</div>
+    <div class="kpi-meta">65% of total</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Total Budget</div>
+    <div class="kpi-val" style="color:var(--text)">$166.1M</div>
+    <div class="kpi-meta">NV + NNV</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">NV Budget</div>
+    <div class="kpi-val nv">$132.7M</div>
+    <div class="kpi-meta">80% of total · CC-funded</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">NNV Budget</div>
+    <div class="kpi-val nnv">$33.4M</div>
+    <div class="kpi-meta">20% of total · TBR-funded</div>
+  </div>
+</div>
+
+<div class="body">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-title">Select Hesed</div>
+      <input class="search" id="search" type="text" placeholder="Search name or city…" oninput="buildList()">
+    </div>
+    <div class="cf" id="cf"></div>
+    <div class="hesed-list" id="hl"></div>
+  </div>
+
+  <div class="main">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('overview',this)">Network Overview</button>
+      <button class="tab" id="detail-tab" onclick="switchTab('detail',this)">Hesed Detail</button>
+    </div>
+
+    <div class="panel active" id="panel-overview">
+      <div class="insights">
+        <div class="ins">
+          <div class="ins-label">Homecare share of NV budget</div>
+          <div class="ins-val">71%</div>
+          <div class="ins-sub">$94.5M of $132.7M NV budget goes to homecare</div>
+        </div>
+        <div class="ins">
+          <div class="ins-label">Avg budget per client</div>
+          <div class="ins-val">NV $7,716 · NNV $1,061</div>
+          <div class="ins-sub">NV clients receive 7.3× more budget per person</div>
+        </div>
+        <div class="ins">
+          <div class="ins-label">Homecare NNV budget</div>
+          <div class="ins-val">$6.7M</div>
+          <div class="ins-sub">20% of NNV budget · 2,450 NNV homecare clients</div>
+        </div>
+      </div>
+
+      <div class="sec">Budget by Country</div>
+      <div class="sort-row">
+        <span class="sort-lbl">Sort by:</span>
+        <button class="s-btn active" onclick="sortBy('nv_budget',this)">NV Budget</button>
+        <button class="s-btn" onclick="sortBy('nnv_budget',this)">NNV Budget</button>
+        <button class="s-btn" onclick="sortBy('nv_clients',this)">NV Clients</button>
+        <button class="s-btn" onclick="sortBy('nnv_clients',this)">NNV Clients</button>
+        <button class="s-btn" onclick="sortBy('total_budget',this)">Total Budget</button>
+      </div>
+      <div id="cbars"></div>
+      <table class="ctable">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Heseds</th>
+            <th>NV Clients</th>
+            <th>NNV Clients</th>
+            <th>NV Budget</th>
+            <th>NNV Budget</th>
+            <th>HC NV Budget</th>
+            <th>HC NNV Budget</th>
+            <th>Total Budget</th>
+          </tr>
+        </thead>
+        <tbody id="ctbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel" id="panel-detail">
+      <div id="dcontent">
+        <div class="no-sel"><span style="font-size:24px;opacity:0.3">←</span>Select a Hesed to view details</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [{"country": "Ukraine", "region": "Central Ukraine", "city": "Cherkassy", "hesed": "Hesed Dorot-Cherkassy", "fc": "1054", "nv_clients": 94, "nnv_clients": 458, "nv_budget": 1092833, "nnv_budget": 600448, "hc_nv_clients": 72, "hc_nnv_clients": 43, "hc_nv_budget": 512266, "hc_nnv_budget": 71229}, {"country": "Ukraine", "region": "Southern Ukraine", "city": "Kherson", "hesed": "Kherson Regional Jewish Welfare and Community Center 'Hesed Shmuel'", "fc": "1113", "nv_clients": 71, "nnv_clients": 220, "nv_budget": 1415412, "nnv_budget": 326164, "hc_nv_clients": 56, "hc_nnv_clients": 40, "hc_nv_budget": 1077495, "hc_nnv_budget": 98045}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Dnepro", "hesed": "Dnepropetrovsk Jewish Public Center", "fc": "1211", "nv_clients": 52, "nnv_clients": 176, "nv_budget": 0, "nnv_budget": 404516, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Moldova", "region": "Moldova", "city": "Kishinev", "hesed": "Kishinev Welfare Center Hesed Yehuda", "fc": "1226", "nv_clients": 113, "nnv_clients": 1011, "nv_budget": 1942565, "nnv_budget": 928000, "hc_nv_clients": 83, "hc_nnv_clients": 88, "hc_nv_budget": 1036593, "hc_nnv_budget": 140333}, {"country": "Russia", "region": "Urals", "city": "Samara", "hesed": "Hesed Esther - Samara", "fc": "1231", "nv_clients": 340, "nnv_clients": 348, "nv_budget": 2257718, "nnv_budget": 339967, "hc_nv_clients": 232, "hc_nnv_clients": 69, "hc_nv_budget": 1892828, "hc_nnv_budget": 186855}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Krivoi Rog", "hesed": "Hesed Hana-Krivoi Rog", "fc": "1233", "nv_clients": 92, "nnv_clients": 533, "nv_budget": 776621, "nnv_budget": 510701, "hc_nv_clients": 59, "hc_nnv_clients": 8, "hc_nv_budget": 283544, "hc_nnv_budget": 27265}, {"country": "Armenia", "region": "Armenia", "city": "Yerevan", "hesed": "Orot Hesed - Yerevan", "fc": "1247", "nv_clients": 5, "nnv_clients": 47, "nv_budget": 34382, "nnv_budget": 77487, "hc_nv_clients": 0, "hc_nnv_clients": 9, "hc_nv_budget": 0, "hc_nnv_budget": 21075}, {"country": "Russia", "region": "Central Russia", "city": "Yaroslavl", "hesed": "Hesed Rachel - Yaroslavl", "fc": "1249", "nv_clients": 81, "nnv_clients": 115, "nv_budget": 411013, "nnv_budget": 73032, "hc_nv_clients": 60, "hc_nnv_clients": 7, "hc_nv_budget": 255213, "hc_nnv_budget": 25678}, {"country": "Russia", "region": "Urals", "city": "Saratov", "hesed": "Hasdei Yerushalaim-Saratov", "fc": "1275", "nv_clients": 86, "nnv_clients": 172, "nv_budget": 439300, "nnv_budget": 146748, "hc_nv_clients": 54, "hc_nnv_clients": 12, "hc_nv_budget": 319047, "hc_nnv_budget": 24698}, {"country": "Moldova", "region": "Moldova", "city": "Tiraspol", "hesed": "Tiraspol Jewish Community Welfare Cultural Center 'Hesed'", "fc": "1292", "nv_clients": 64, "nnv_clients": 580, "nv_budget": 905021, "nnv_budget": 591805, "hc_nv_clients": 40, "hc_nnv_clients": 10, "hc_nv_budget": 521254, "hc_nnv_budget": 36029}, {"country": "Russia", "region": "Northwest Russia", "city": "St.Petersburg", "hesed": "St.Petersburg Charity Fund 'Hesed Avraam'", "fc": "1309", "nv_clients": 498, "nnv_clients": 531, "nv_budget": 2961712, "nnv_budget": 406747, "hc_nv_clients": 290, "hc_nnv_clients": 42, "hc_nv_budget": 1976111, "hc_nnv_budget": 111214}, {"country": "Russia", "region": "Central Russia", "city": "Bryansk", "hesed": "Hesed Tikvah - Bryansk", "fc": "1322", "nv_clients": 181, "nnv_clients": 266, "nv_budget": 932687, "nnv_budget": 299214, "hc_nv_clients": 106, "hc_nnv_clients": 48, "hc_nv_budget": 604516, "hc_nnv_budget": 132980}, {"country": "Ukraine", "region": "Central Ukraine", "city": "Chernigov", "hesed": "Hasdei Ester-Chernigov", "fc": "1362", "nv_clients": 74, "nnv_clients": 547, "nv_budget": 750442, "nnv_budget": 510682, "hc_nv_clients": 56, "hc_nnv_clients": 43, "hc_nv_budget": 348934, "hc_nnv_budget": 55424}, {"country": "Russia", "region": "Central Russia", "city": "Nizhni Novgorod", "hesed": "Hesed Sara - N.Novgorod", "fc": "1387", "nv_clients": 238, "nnv_clients": 268, "nv_budget": 977508, "nnv_budget": 123987, "hc_nv_clients": 139, "hc_nnv_clients": 18, "hc_nv_budget": 629545, "hc_nnv_budget": 44289}, {"country": "Ukraine", "region": "Southern Ukraine", "city": "Odessa", "hesed": "Hesed Shaarey Tsion - Odessa", "fc": "1415", "nv_clients": 673, "nnv_clients": 2790, "nv_budget": 6248004, "nnv_budget": 3357643, "hc_nv_clients": 505, "hc_nnv_clients": 212, "hc_nv_budget": 3362241, "hc_nnv_budget": 534966}, {"country": "Uzbekistan", "region": "Uzbekistan", "city": "Tashkent", "hesed": "AJJDC -Tashkent Office", "fc": "1417", "nv_clients": 50, "nnv_clients": 329, "nv_budget": 354801, "nnv_budget": 329337, "hc_nv_clients": 30, "hc_nnv_clients": 18, "hc_nv_budget": 172341, "hc_nnv_budget": 23218}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Dnepro", "hesed": "Hesed Menachem - Dnepropetrovsk", "fc": "1440", "nv_clients": 580, "nnv_clients": 2867, "nv_budget": 5343057, "nnv_budget": 2215809, "hc_nv_clients": 382, "hc_nnv_clients": 64, "hc_nv_budget": 2842348, "hc_nnv_budget": 148969}, {"country": "Russia", "region": "Urals", "city": "Kazan", "hesed": "Hesed Moshe - Kazan", "fc": "1475", "nv_clients": 128, "nnv_clients": 187, "nv_budget": 857858, "nnv_budget": 177897, "hc_nv_clients": 101, "hc_nnv_clients": 13, "hc_nv_budget": 667214, "hc_nnv_budget": 39130}, {"country": "Belarus", "region": "Belarus", "city": "Gomel", "hesed": "Hesed Batya - Gomel", "fc": "1492", "nv_clients": 276, "nnv_clients": 249, "nv_budget": 3183872, "nnv_budget": 82516, "hc_nv_clients": 210, "hc_nnv_clients": 5, "hc_nv_budget": 2832784, "hc_nnv_budget": 22770}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Zaporozhie", "hesed": "Hesed Michael-Zaporozhie", "fc": "1500", "nv_clients": 178, "nnv_clients": 609, "nv_budget": 1939418, "nnv_budget": 585854, "hc_nv_clients": 124, "hc_nnv_clients": 25, "hc_nv_budget": 1076128, "hc_nnv_budget": 90659}, {"country": "Russia", "region": "Central Russia", "city": "Tula", "hesed": "Hasdei Neshama -Tula", "fc": "1501", "nv_clients": 80, "nnv_clients": 108, "nv_budget": 320745, "nnv_budget": 75796, "hc_nv_clients": 39, "hc_nnv_clients": 4, "hc_nv_budget": 180634, "hc_nnv_budget": 12739}, {"country": "Belarus", "region": "Belarus", "city": "Vitebsk", "hesed": "Hasdei David - Vitebsk", "fc": "1705", "nv_clients": 258, "nnv_clients": 222, "nv_budget": 1827164, "nnv_budget": 73184, "hc_nv_clients": 172, "hc_nnv_clients": 7, "hc_nv_budget": 1508298, "hc_nnv_budget": 24980}, {"country": "Belarus", "region": "Belarus", "city": "Bobruisk", "hesed": "Hesed Shmuel - Bobruisk", "fc": "2036", "nv_clients": 145, "nnv_clients": 161, "nv_budget": 1500183, "nnv_budget": 79562, "hc_nv_clients": 110, "hc_nnv_clients": 11, "hc_nv_budget": 1279410, "hc_nnv_budget": 38598}, {"country": "Ukraine", "region": "Central Ukraine", "city": "Vinnitsa", "hesed": "Hesed Emuna-Vinnitsa", "fc": "2088", "nv_clients": 177, "nnv_clients": 1028, "nv_budget": 2797611, "nnv_budget": 1085304, "hc_nv_clients": 150, "hc_nnv_clients": 55, "hc_nv_budget": 1921177, "hc_nnv_budget": 177098}, {"country": "Ukraine", "region": "Western Ukraine", "city": "Lvov", "hesed": "Hesed Ariye - Lvov", "fc": "2207", "nv_clients": 214, "nnv_clients": 1371, "nv_budget": 2611058, "nnv_budget": 1796801, "hc_nv_clients": 157, "hc_nnv_clients": 103, "hc_nv_budget": 1311783, "hc_nnv_budget": 272879}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Kramatorsk", "hesed": "Hesed Moria - Kramatorsk", "fc": "2211", "nv_clients": 12, "nnv_clients": 65, "nv_budget": 180210, "nnv_budget": 125839, "hc_nv_clients": 9, "hc_nnv_clients": 7, "hc_nv_budget": 76305, "hc_nnv_budget": 31147}, {"country": "Russia", "region": "Moscow", "city": "Moscow", "hesed": "Yad Ezra Fund", "fc": "2219", "nv_clients": 1344, "nnv_clients": 217, "nv_budget": 10015696, "nnv_budget": 347981, "hc_nv_clients": 1079, "hc_nnv_clients": 61, "hc_nv_budget": 8438813, "hc_nnv_budget": 239124}, {"country": "Russia", "region": "Urals", "city": "Chelyabinsk", "hesed": "Cheliabinsk City Charitable Voluntary Fund 'Jewish Charitable Center 'Hesed Nechama'", "fc": "2221", "nv_clients": 253, "nnv_clients": 217, "nv_budget": 937160, "nnv_budget": 167544, "hc_nv_clients": 129, "hc_nnv_clients": 17, "hc_nv_budget": 617445, "hc_nnv_budget": 43437}, {"country": "Ukraine", "region": "Northeastern Ukraine", "city": "Poltava", "hesed": "Poltava Welfare and Community Center 'Hesed-Nefesh'", "fc": "2224", "nv_clients": 93, "nnv_clients": 424, "nv_budget": 1169868, "nnv_budget": 844279, "hc_nv_clients": 61, "hc_nnv_clients": 54, "hc_nv_budget": 622685, "hc_nnv_budget": 105549}, {"country": "Ukraine", "region": "Northeastern Ukraine", "city": "Sumy", "hesed": "Sumy Welfare and Community Center 'Hesed-Haim'", "fc": "2225", "nv_clients": 57, "nnv_clients": 409, "nv_budget": 1106670, "nnv_budget": 511827, "hc_nv_clients": 52, "hc_nnv_clients": 15, "hc_nv_budget": 724850, "hc_nnv_budget": 52418}, {"country": "Russia", "region": "Crimea", "city": "Sevastopol", "hesed": "Hesed Shahar - Sevastopol", "fc": "2227", "nv_clients": 156, "nnv_clients": 182, "nv_budget": 655577, "nnv_budget": 106656, "hc_nv_clients": 106, "hc_nnv_clients": 11, "hc_nv_budget": 381722, "hc_nnv_budget": 37810}, {"country": "Kazakhstan", "region": "Kazakhstan", "city": "Almaty", "hesed": "Hesed Polina - Almaty", "fc": "2228", "nv_clients": 120, "nnv_clients": 532, "nv_budget": 567904, "nnv_budget": 380508, "hc_nv_clients": 106, "hc_nnv_clients": 136, "hc_nv_budget": 337441, "hc_nnv_budget": 167526}, {"country": "Kyrgyzstan", "region": "Kirgizstan", "city": "Bishkek", "hesed": "Hesed Tikva - Bishkek", "fc": "2229", "nv_clients": 17, "nnv_clients": 125, "nv_budget": 151549, "nnv_budget": 120403, "hc_nv_clients": 14, "hc_nnv_clients": 6, "hc_nv_budget": 47711, "hc_nnv_budget": 13002}, {"country": "Russia", "region": "Crimea", "city": "Simferopol", "hesed": "Hesed Shimon - Simferopol", "fc": "2312", "nv_clients": 284, "nnv_clients": 279, "nv_budget": 1966138, "nnv_budget": 252071, "hc_nv_clients": 217, "hc_nnv_clients": 39, "hc_nv_budget": 1509750, "hc_nnv_budget": 115797}, {"country": "Azerbaijan", "region": "Azerbaijan", "city": "Baku", "hesed": "Hesed Gershon - Baku", "fc": "2314", "nv_clients": 6, "nnv_clients": 201, "nv_budget": 86730, "nnv_budget": 289309, "hc_nv_clients": 4, "hc_nnv_clients": 27, "hc_nv_budget": 27463, "hc_nnv_budget": 46049}, {"country": "Russia", "region": "Urals", "city": "Yekaterinburg", "hesed": "Yekaterinburg Jewish Community Center 'Menora'", "fc": "2400", "nv_clients": 375, "nnv_clients": 330, "nv_budget": 2111690, "nnv_budget": 390257, "hc_nv_clients": 189, "hc_nnv_clients": 18, "hc_nv_budget": 1656892, "hc_nnv_budget": 47912}, {"country": "Russia", "region": "Urals", "city": "Izhevsk", "hesed": "Jewish Charitable Fund 'Hesed Ariel'", "fc": "2426", "nv_clients": 60, "nnv_clients": 72, "nv_budget": 462389, "nnv_budget": 77676, "hc_nv_clients": 40, "hc_nnv_clients": 8, "hc_nv_budget": 361010, "hc_nnv_budget": 19612}, {"country": "Russia", "region": "Central Russia", "city": "Kaliningrad", "hesed": "Hesed Kaliningrad", "fc": "2431", "nv_clients": 90, "nnv_clients": 99, "nv_budget": 545691, "nnv_budget": 65595, "hc_nv_clients": 75, "hc_nnv_clients": 5, "hc_nv_budget": 381675, "hc_nnv_budget": 12584}, {"country": "Russia", "region": "Moscow", "city": "Moscow", "hesed": "Regional public fund of jewish culture Shaarey Tzedek", "fc": "2446", "nv_clients": 1970, "nnv_clients": 381, "nv_budget": 11844702, "nnv_budget": 345001, "hc_nv_clients": 1389, "hc_nnv_clients": 45, "hc_nv_budget": 10084622, "hc_nnv_budget": 198847}, {"country": "Russia", "region": "Siberia & Far East", "city": "Novosibirsk", "hesed": "Jewish cultural welfare foundation 'Atikva'", "fc": "2517", "nv_clients": 299, "nnv_clients": 312, "nv_budget": 1728680, "nnv_budget": 236533, "hc_nv_clients": 193, "hc_nnv_clients": 28, "hc_nv_budget": 1368802, "hc_nnv_budget": 88398}, {"country": "Georgia", "region": "Georgia", "city": "Kutaisi", "hesed": "Charitable Fund Of Jewish Of Kutaisi 'Hesed Abuli'", "fc": "2538", "nv_clients": 6, "nnv_clients": 318, "nv_budget": 95462, "nnv_budget": 368525, "hc_nv_clients": 6, "hc_nnv_clients": 45, "hc_nv_budget": 51414, "hc_nnv_budget": 102139}, {"country": "Ukraine", "region": "Western Ukraine", "city": "Khmelnitski", "hesed": "Hesed Besht - Khmelnitsky", "fc": "2541", "nv_clients": 101, "nnv_clients": 1119, "nv_budget": 906302, "nnv_budget": 968213, "hc_nv_clients": 80, "hc_nnv_clients": 43, "hc_nv_budget": 339134, "hc_nnv_budget": 77625}, {"country": "Russia", "region": "Northern Caucasus", "city": "Krasnodar", "hesed": "Hesed Tikva - Krasnodar", "fc": "2587", "nv_clients": 123, "nnv_clients": 157, "nv_budget": 779167, "nnv_budget": 170978, "hc_nv_clients": 90, "hc_nnv_clients": 18, "hc_nv_budget": 490181, "hc_nnv_budget": 44850}, {"country": "Russia", "region": "Northern Caucasus", "city": "Taganrog", "hesed": "Hesed Tagan-Shofar - Taganrog", "fc": "2719", "nv_clients": 59, "nnv_clients": 169, "nv_budget": 561653, "nnv_budget": 226566, "hc_nv_clients": 40, "hc_nnv_clients": 34, "hc_nv_budget": 364925, "hc_nnv_budget": 125160}, {"country": "Russia", "region": "Northern Caucasus", "city": "Sukhum", "hesed": "Shalom - Sukhum", "fc": "2739", "nv_clients": 0, "nnv_clients": 23, "nv_budget": 0, "nnv_budget": 24459, "hc_nv_clients": 0, "hc_nnv_clients": 1, "hc_nv_budget": 0, "hc_nnv_budget": 6391}, {"country": "Russia", "region": "Northern Caucasus", "city": "Volgograd", "hesed": "Hesed Haim - Volgograd", "fc": "2740", "nv_clients": 125, "nnv_clients": 192, "nv_budget": 798639, "nnv_budget": 159279, "hc_nv_clients": 96, "hc_nnv_clients": 8, "hc_nv_budget": 523787, "hc_nnv_budget": 28772}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Zaporozhie", "hesed": "Jewish Community Center Mazal Tob", "fc": "2781", "nv_clients": 28, "nnv_clients": 139, "nv_budget": 0, "nnv_budget": 322796, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Russia", "region": "Central Russia", "city": "Oryol", "hesed": "Community&Charity Center 'Nesher' - Orel", "fc": "2809", "nv_clients": 94, "nnv_clients": 93, "nv_budget": 954364, "nnv_budget": 93530, "hc_nv_clients": 78, "hc_nnv_clients": 16, "hc_nv_budget": 790762, "hc_nnv_budget": 47311}, {"country": "Tajikistan", "region": "Tajikistan", "city": "Dushanbe", "hesed": "Hesed Tadjikistan", "fc": "2921", "nv_clients": 1, "nnv_clients": 16, "nv_budget": 0, "nnv_budget": 16497, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Russia", "region": "Northwest Russia", "city": "St.Petersburg", "hesed": "St.Petersburg Society Fund \"EVA - center\"", "fc": "2965", "nv_clients": 84, "nnv_clients": 33, "nv_budget": 543809, "nnv_budget": 91112, "hc_nv_clients": 84, "hc_nnv_clients": 28, "hc_nv_budget": 457550, "hc_nnv_budget": 66886}, {"country": "Russia", "region": "Northern Caucasus", "city": "Rostov-on-Don", "hesed": "Charity Fund  \"Family Center \"Atsmaut\"", "fc": "2968", "nv_clients": 271, "nnv_clients": 216, "nv_budget": 1628308, "nnv_budget": 245944, "hc_nv_clients": 144, "hc_nnv_clients": 10, "hc_nv_budget": 988526, "hc_nnv_budget": 43814}, {"country": "Russia", "region": "Central Russia", "city": "Smolensk", "hesed": "RENKASO", "fc": "3027", "nv_clients": 102, "nnv_clients": 99, "nv_budget": 1128512, "nnv_budget": 102883, "hc_nv_clients": 90, "hc_nnv_clients": 14, "hc_nv_budget": 929551, "hc_nnv_budget": 43804}, {"country": "Russia", "region": "Urals", "city": "Kazan", "hesed": "Republic Charitable Fund Hesed Moshe", "fc": "3070", "nv_clients": 0, "nnv_clients": 33, "nv_budget": 0, "nnv_budget": 0, "hc_nv_clients": 0, "hc_nnv_clients": 1, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Ukraine", "region": "Central Ukraine", "city": "Kiev", "hesed": "International Charity Fund \"Jewish Hesed \"Bnei Azriel\"", "fc": "3084", "nv_clients": 1368, "nnv_clients": 3619, "nv_budget": 13620628, "nnv_budget": 3898642, "hc_nv_clients": 919, "hc_nnv_clients": 216, "hc_nv_budget": 7782735, "hc_nnv_budget": 723040}, {"country": "Russia", "region": "Siberia & Far East", "city": "Khabarovsk", "hesed": "Jewish Cultural Charitable Foundation \"Gesher\"", "fc": "3092", "nv_clients": 56, "nnv_clients": 103, "nv_budget": 323763, "nnv_budget": 109760, "hc_nv_clients": 35, "hc_nnv_clients": 8, "hc_nv_budget": 219023, "hc_nnv_budget": 25312}, {"country": "Russia", "region": "Northern Caucasus", "city": "Pyatigorsk", "hesed": "Jewish Charitable Fund Hesed \"Osher\"", "fc": "3093", "nv_clients": 95, "nnv_clients": 361, "nv_budget": 773232, "nnv_budget": 299552, "hc_nv_clients": 68, "hc_nnv_clients": 44, "hc_nv_budget": 475794, "hc_nnv_budget": 103626}, {"country": "Ukraine", "region": "Central Ukraine", "city": "Kiev", "hesed": "Public Organization HALOM", "fc": "3103", "nv_clients": 0, "nnv_clients": 3, "nv_budget": 0, "nnv_budget": 607655, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Ukraine", "region": "Eastern Ukraine", "city": "Dnepro", "hesed": "Public organization \"Jewish \u0441ultural \u0441enter \"Solomonika\"", "fc": "3109", "nv_clients": 27, "nnv_clients": 68, "nv_budget": 0, "nnv_budget": 371980, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}, {"country": "Russia", "region": "Central Russia", "city": "Voronezh", "hesed": "Hesed Nehama - Voronezh", "fc": "3117", "nv_clients": 145, "nnv_clients": 231, "nv_budget": 677494, "nnv_budget": 153836, "hc_nv_clients": 77, "hc_nnv_clients": 14, "hc_nv_budget": 420714, "hc_nnv_budget": 55731}, {"country": "Russia", "region": "Donetsk/Lugansk", "city": "Lugansk (RU)", "hesed": "Charity organization \"Regional charitable foundation \"Hesed Ner Ru\"", "fc": "4210", "nv_clients": 93, "nnv_clients": 398, "nv_budget": 658478, "nnv_budget": 288546, "hc_nv_clients": 55, "hc_nnv_clients": 17, "hc_nv_budget": 317277, "hc_nnv_budget": 57993}, {"country": "Russia", "region": "Donetsk/Lugansk", "city": "Donetsk (RU)", "hesed": "Regional \u0441haritable fund \"Hesed Tsdaka R\"", "fc": "4392", "nv_clients": 203, "nnv_clients": 567, "nv_budget": 893917, "nnv_budget": 428412, "hc_nv_clients": 87, "hc_nnv_clients": 14, "hc_nv_budget": 547050, "hc_nnv_budget": 64037}, {"country": "Ukraine", "region": "Northeastern Ukraine", "city": "Kharkov", "hesed": "Kharkiv Regional Charity Jewish Fund \u201cHesed-Shaare Tikva'", "fc": "502", "nv_clients": 519, "nnv_clients": 1781, "nv_budget": 5284114, "nnv_budget": 2286664, "hc_nv_clients": 301, "hc_nnv_clients": 94, "hc_nv_budget": 2976328, "hc_nnv_budget": 281700}, {"country": "Russia", "region": "Moscow", "city": "Moscow", "hesed": "Department of International Cultural organization Chamah", "fc": "581", "nv_clients": 1834, "nnv_clients": 552, "nv_budget": 13366196, "nnv_budget": 733922, "hc_nv_clients": 1431, "hc_nnv_clients": 122, "hc_nv_budget": 11157703, "hc_nnv_budget": 499152}, {"country": "Belarus", "region": "Belarus", "city": "Minsk", "hesed": "Hesed Rachamim - Minsk", "fc": "602", "nv_clients": 861, "nnv_clients": 583, "nv_budget": 5376844, "nnv_budget": 316922, "hc_nv_clients": 496, "hc_nnv_clients": 33, "hc_nv_budget": 4445770, "hc_nnv_budget": 127494}, {"country": "Georgia", "region": "Georgia", "city": "Tbilisi", "hesed": "Charitable Center Of Jewish Of Georgia 'Hesed Eliahu'", "fc": "604", "nv_clients": 21, "nnv_clients": 905, "nv_budget": 168188, "nnv_budget": 716850, "hc_nv_clients": 15, "hc_nnv_clients": 53, "hc_nv_budget": 46095, "hc_nnv_budget": 85179}, {"country": "Russia", "region": "Northwest Russia", "city": "St.Petersburg", "hesed": "St.Petersburg Jewish Welfare Organization of Disabled - EVA", "fc": "689", "nv_clients": 968, "nnv_clients": 244, "nv_budget": 6515976, "nnv_budget": 422439, "hc_nv_clients": 940, "hc_nnv_clients": 156, "hc_nv_budget": 6118380, "hc_nnv_budget": 358838}, {"country": "Ukraine", "region": "Southern Ukraine", "city": "Nikolaev", "hesed": "Hesed Reim - Nikolaev", "fc": "712", "nv_clients": 100, "nnv_clients": 328, "nv_budget": 2228154, "nnv_budget": 434274, "hc_nv_clients": 86, "hc_nnv_clients": 30, "hc_nv_budget": 1766430, "hc_nnv_budget": 118034}, {"country": "Ukraine", "region": "Southern Ukraine", "city": "Nikolaev", "hesed": "Jewish Cultural Society", "fc": "769", "nv_clients": 37, "nnv_clients": 78, "nv_budget": 53096, "nnv_budget": 63152, "hc_nv_clients": 0, "hc_nnv_clients": 0, "hc_nv_budget": 0, "hc_nnv_budget": 0}];
+
+let activeSort = 'nv_budget';
+let activeCountry = 'ALL';
+let activeHesed = null;
+
+const fmt = n => { if (!n) return '—'; if (n>=1e6) return '$'+(n/1e6).toFixed(1)+'M'; if (n>=1e3) return '$'+(Math.round(n/1e3))+'K'; return '$'+Math.round(n).toLocaleString(); };
+const fmtN = n => n ? n.toLocaleString() : '—';
+const pct = (a,b) => b>0 ? Math.round(a/b*100) : 0;
+
+const countries = [...new Set(DATA.map(d=>d.country))].sort();
+const cfDiv = document.getElementById('cf');
+['ALL',...countries].forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'cf-btn'+(c==='ALL'?' active':'');
+  b.textContent = c;
+  b.onclick = () => { document.querySelectorAll('.cf-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); activeCountry=c; buildList(); };
+  cfDiv.appendChild(b);
+});
+
+function buildList() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const hl = document.getElementById('hl');
+  hl.innerHTML = '';
+  const groups = {};
+  DATA.forEach(d => {
+    if (activeCountry !== 'ALL' && d.country !== activeCountry) return;
+    if (q && !d.hesed.toLowerCase().includes(q) && !d.city.toLowerCase().includes(q)) return;
+    if (!groups[d.country]) groups[d.country] = [];
+    groups[d.country].push(d);
+  });
+  Object.entries(groups).sort().forEach(([country, items]) => {
+    const gl = document.createElement('div');
+    gl.className = 'cgl';
+    gl.innerHTML = '<span>'+country+'</span><span>'+items.length+'</span>';
+    hl.appendChild(gl);
+    items.forEach(d => {
+      const total = d.nv_clients + d.nnv_clients;
+      const nvW = total > 0 ? Math.round(d.nv_clients/total*100) : 50;
+      const row = document.createElement('div');
+      row.className = 'hr'+(activeHesed===d?' active':'');
+      row.innerHTML = '<div class="hr-name">'+d.hesed+'</div><div class="hr-city">'+d.city+' · F'+d.fc+'</div><div class="hr-bar"><div class="hr-bar-nv" style="width:'+nvW+'%;min-width:4px"></div><div class="hr-bar-nnv"></div></div>';
+      row.onclick = () => { activeHesed = d; buildList(); renderDetail(d); switchTab('detail', document.getElementById('detail-tab')); };
+      hl.appendChild(row);
+    });
+  });
+}
+
+function buildCountryTable() {
+  const cm = {};
+  DATA.forEach(d => {
+    if (!cm[d.country]) cm[d.country] = {heseds:0,nv_clients:0,nnv_clients:0,nv_budget:0,nnv_budget:0,hc_nv_budget:0,hc_nnv_budget:0};
+    const c = cm[d.country];
+    c.heseds++; c.nv_clients+=d.nv_clients; c.nnv_clients+=d.nnv_clients;
+    c.nv_budget+=d.nv_budget; c.nnv_budget+=d.nnv_budget;
+    c.hc_nv_budget+=d.hc_nv_budget; c.hc_nnv_budget+=d.hc_nnv_budget;
+  });
+  Object.values(cm).forEach(c => c.total_budget = c.nv_budget + c.nnv_budget);
+  const sorted = Object.entries(cm).sort((a,b) => b[1][activeSort] - a[1][activeSort]);
+  const maxVal = Math.max(...sorted.map(([,v])=>v[activeSort]));
+
+  const cbars = document.getElementById('cbars');
+  cbars.innerHTML = '';
+  sorted.forEach(([country, v]) => {
+    const w = maxVal > 0 ? Math.round(v[activeSort]/maxVal*100) : 0;
+    const isBudget = activeSort.includes('budget');
+    const valStr = isBudget ? fmt(v[activeSort]) : fmtN(v[activeSort]);
+    const cls = activeSort.includes('nnv') ? 'nnv' : 'nv';
+    cbars.innerHTML += '<div class="cbar-row"><div class="cbar-lbl">'+country+'</div><div class="cbar-track"><div class="cbar-fill '+cls+'" style="width:'+w+'%"><span class="cbar-text">'+valStr+'</span></div></div></div>';
+  });
+
+  const tbody = document.getElementById('ctbody');
+  tbody.innerHTML = '';
+  let tots = {h:0,nvc:0,nnvc:0,nvb:0,nnvb:0,hcnv:0,hcnnv:0,tot:0};
+  sorted.forEach(([country, v]) => {
+    tots.h+=v.heseds; tots.nvc+=v.nv_clients; tots.nnvc+=v.nnv_clients;
+    tots.nvb+=v.nv_budget; tots.nnvb+=v.nnv_budget; tots.hcnv+=v.hc_nv_budget; tots.hcnnv+=v.hc_nnv_budget; tots.tot+=v.total_budget;
+    tbody.innerHTML += '<tr><td>'+country+'</td><td>'+v.heseds+'</td><td class="nv-n">'+fmtN(v.nv_clients)+'</td><td class="nnv-n">'+fmtN(v.nnv_clients)+'</td><td class="nv-n">'+fmt(v.nv_budget)+'</td><td class="nnv-n">'+fmt(v.nnv_budget)+'</td><td class="nv-n">'+fmt(v.hc_nv_budget)+'</td><td class="nnv-n">'+fmt(v.hc_nnv_budget)+'</td><td style="font-weight:600">'+fmt(v.total_budget)+'</td></tr>';
+  });
+  tbody.innerHTML += '<tr class="tot-row"><td>TOTAL</td><td>'+tots.h+'</td><td class="nv-n">'+fmtN(tots.nvc)+'</td><td class="nnv-n">'+fmtN(tots.nnvc)+'</td><td class="nv-n">'+fmt(tots.nvb)+'</td><td class="nnv-n">'+fmt(tots.nnvb)+'</td><td class="nv-n">'+fmt(tots.hcnv)+'</td><td class="nnv-n">'+fmt(tots.hcnnv)+'</td><td style="font-weight:700">'+fmt(tots.tot)+'</td></tr>';
+}
+
+function sortBy(key, btn) {
+  activeSort = key;
+  document.querySelectorAll('.s-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildCountryTable();
+}
+
+function renderDetail(d) {
+  const total = d.nv_clients + d.nnv_clients;
+  const totalB = d.nv_budget + d.nnv_budget;
+  const nvShareC = pct(d.nv_clients, total);
+  const nvShareB = pct(d.nv_budget, totalB);
+  const nnvShareC = 100 - nvShareC;
+  const nnvShareB = 100 - nvShareB;
+  const hcNVBpct = d.nv_budget > 0 ? pct(d.hc_nv_budget, d.nv_budget) : 0;
+  const hcNNVBpct = d.nnv_budget > 0 ? pct(d.hc_nnv_budget, d.nnv_budget) : 0;
+
+  document.getElementById('dcontent').innerHTML =
+    '<div class="d-head">' +
+      '<div class="d-title">'+d.hesed+'</div>' +
+      '<div class="d-meta">' +
+        '<span class="d-mi"><strong>'+d.city+'</strong></span>' +
+        '<span class="d-mi">'+d.region+'</span>' +
+        '<span class="d-mi">'+d.country+'</span>' +
+        '<span class="d-mi d-fc">F'+d.fc+'</span>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="sec">Clients — All Services</div>' +
+    '<div class="two-col">' +
+      '<div class="card nv-card">' +
+        '<div class="card-lbl nv">NV — Nazi Victims</div>' +
+        '<div class="card-big nv">'+fmtN(d.nv_clients)+'</div>' +
+        '<div class="card-sub">'+nvShareC+'% of total clients at this Hesed</div>' +
+        '<div class="prog"><div class="prog-fill nv" style="width:'+nvShareC+'%"></div></div>' +
+      '</div>' +
+      '<div class="card nnv-card">' +
+        '<div class="card-lbl nnv">NNV — Non-Nazi Victims</div>' +
+        '<div class="card-big nnv">'+fmtN(d.nnv_clients)+'</div>' +
+        '<div class="card-sub">'+nnvShareC+'% of total clients at this Hesed</div>' +
+        '<div class="prog"><div class="prog-fill nnv" style="width:'+nnvShareC+'%"></div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="sec">Budget — All Programs</div>' +
+    '<div class="two-col">' +
+      '<div class="card nv-card">' +
+        '<div class="card-lbl nv">NV Budget (Claims Conference)</div>' +
+        '<div class="card-big nv">'+fmt(d.nv_budget)+'</div>' +
+        '<div class="card-sub">'+nvShareB+'% of total budget at this Hesed</div>' +
+        '<div class="prog"><div class="prog-fill nv" style="width:'+nvShareB+'%"></div></div>' +
+      '</div>' +
+      '<div class="card nnv-card">' +
+        '<div class="card-lbl nnv">NNV Budget (TBR Welfare)</div>' +
+        '<div class="card-big nnv">'+fmt(d.nnv_budget)+'</div>' +
+        '<div class="card-sub">'+nnvShareB+'% of total budget at this Hesed</div>' +
+        '<div class="prog"><div class="prog-fill nnv" style="width:'+nnvShareB+'%"></div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="sec">Homecare Program (subset of above)</div>' +
+    '<div class="two-col">' +
+      '<div class="card nv-card">' +
+        '<div class="card-lbl nv">NV Homecare</div>' +
+        '<div class="card-row"><div class="card-row-lbl">HC Clients</div><div class="card-mid nv">'+fmtN(d.hc_nv_clients)+'</div></div>' +
+        '<div style="font-size:10px;color:var(--light);margin-top:2px">'+pct(d.hc_nv_clients, d.nv_clients)+'% of NV clients receive homecare</div>' +
+        '<div class="card-row" style="margin-top:8px"><div class="card-row-lbl">HC Budget</div><div class="card-mid nv">'+fmt(d.hc_nv_budget)+'</div></div>' +
+        (d.nv_budget > 0 ? '<div style="font-size:10px;color:var(--light);margin-top:2px">'+hcNVBpct+'% of NV budget</div>' : '') +
+      '</div>' +
+      '<div class="card nnv-card">' +
+        '<div class="card-lbl nnv">NNV Homecare</div>' +
+        '<div class="card-row"><div class="card-row-lbl">HC Clients</div><div class="card-mid nnv">'+fmtN(d.hc_nnv_clients)+'</div></div>' +
+        '<div style="font-size:10px;color:var(--light);margin-top:2px">'+pct(d.hc_nnv_clients, d.nnv_clients)+'% of NNV clients receive homecare</div>' +
+        '<div class="card-row" style="margin-top:8px"><div class="card-row-lbl">HC Budget</div><div class="card-mid nnv">'+fmt(d.hc_nnv_budget)+'</div></div>' +
+        (d.nnv_budget > 0 ? '<div style="font-size:10px;color:var(--light);margin-top:2px">'+hcNNVBpct+'% of NNV budget</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="note">Homecare clients and budget are a subset of the totals shown above.</div>';
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+tab).classList.add('active');
+}
+
+buildList();
+buildCountryTable();
+</script>
+</body>
+</html>
